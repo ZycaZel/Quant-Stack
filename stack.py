@@ -44,6 +44,9 @@ SKILLS_DIR = Path.home() / ".claude" / "skills"
 DRY = False
 
 # ---------- output ----------
+for _s in (sys.stdout, sys.stderr):
+    try: _s.reconfigure(errors="replace")  # never crash on a character the console can't show
+    except Exception: pass
 _tty = sys.stdout.isatty() and os.environ.get("NO_COLOR") is None
 if WIN and _tty:
     os.system("")  # turns on ANSI colours in Windows terminals

@@ -17,7 +17,7 @@ function Invoke-QuantStack {
     $env:Path = [Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User') + ";$LocalBin"
   }
 
-  Write-Host "`n  quant-stack  ·  setting up git and uv`n" -ForegroundColor Cyan
+  Write-Host "`n  quant-stack - setting up git and uv`n" -ForegroundColor Cyan
 
   # Where stack.py lives: next to this script, or downloaded when run through 'irm | iex'.
   $Here = $null
@@ -42,14 +42,14 @@ function Invoke-QuantStack {
       winget install --id Git.Git -e --source winget --accept-package-agreements --accept-source-agreements
       Refresh-Path
     }
-    if (-not (Have git)) { Write-Host '  Git is required: https://git-scm.com/download/win  (install it, then run this again)' -ForegroundColor Red; return 1 }
+    if (-not (Have git)) { Write-Host '  Git is required: https://git-scm.com/download/win  (install it, then run this again)' -ForegroundColor Red; $global:LASTEXITCODE = 1; return }
   }
 
   if (-not (Have uv)) {
     Write-Host '  Installing uv (Python and package manager)...'
     powershell -ExecutionPolicy Bypass -NoProfile -Command "irm https://astral.sh/uv/install.ps1 | iex"
     Refresh-Path
-    if (-not (Have uv)) { Write-Host '  uv did not install. See https://docs.astral.sh/uv/' -ForegroundColor Red; return 1 }
+    if (-not (Have uv)) { Write-Host '  uv did not install. See https://docs.astral.sh/uv/' -ForegroundColor Red; $global:LASTEXITCODE = 1; return }
   }
 
   if (-not (Have node) -and (Have winget)) {
@@ -63,15 +63,16 @@ function Invoke-QuantStack {
   # A 'quant-stack' command you can use from any new terminal.
   New-Item -ItemType Directory -Force -Path $LocalBin | Out-Null
   $Shim = Join-Path $LocalBin 'quant-stack.cmd'
-  Set-Content -Path $Shim -Encoding ASCII -Value "@echo off`r`nuv run --quiet --python 3.12 --no-project `"$Here\stack.py`" %*"
+  Set-Content -Path $Shim -Encoding ASCII -Value "@echo off`r`nset PYTHONIOENCODING=utf-8`r`nuv run --quiet --python 3.12 --no-project `"$Here\stack.py`" %*"
   $ErrorActionPreference = 'Continue'
   uv tool update-shell 2>$null | Out-Null
   git config --global core.longpaths true 2>$null
 
+  # Not captured or piped, so Python writes straight to this console window (menus, colours, any language).
+  $env:PYTHONIOENCODING = 'utf-8'
   uv run --quiet --python 3.12 --no-project "$Here\stack.py" @StackArgs
-  return $LASTEXITCODE
 }
 
-$code = Invoke-QuantStack -StackArgs $args
+Invoke-QuantStack -StackArgs $args
 # Only exit when run as a script file: 'exit' inside 'irm | iex' would close your PowerShell window.
-if ($PSCommandPath) { exit $code }
+if ($PSCommandPath) { exit $LASTEXITCODE }
