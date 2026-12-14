@@ -1,0 +1,151 @@
+{
+  "categories": [
+    {"id": "agents",    "name": "Trading agents",     "blurb": "LLM agent teams that research, debate and place trades"},
+    {"id": "research",  "name": "Research & markets", "blurb": "Market data, news, fundamentals and broker/exchange access for agents"},
+    {"id": "brain",     "name": "Quant brain",        "blurb": "AI quant platforms and forecasting models that find and test signals"},
+    {"id": "backtests", "name": "Backtests",          "blurb": "Backtesting engines that run the same strategy in backtest and live"},
+    {"id": "more",      "name": "Bots & wallets",     "blurb": "Ready-made trading bots and an on-chain wallet for agents"}
+  ],
+  "items": [
+    {
+      "n": 1, "id": "openai-agents", "cat": "agents", "owner": "OpenAI", "repo": "openai/openai-agents-python",
+      "desc": "OpenAI's own SDK: a team of Astra agents that hand work to each other",
+      "install": {"type": "venv", "env": "lab", "python": "3.12", "pkgs": ["openai-agents"]},
+      "check": "import agents",
+      "try": "quant-stack run lab -- python   (then: from agents import Agent, Runner)"
+    },
+    {
+      "n": 2, "id": "agent-skills", "cat": "agents", "owner": "Jane Street", "repo": "janestreet/agent_skills",
+      "desc": "Jane Street's own agent skills, the ones it uses day to day, now open to your agent",
+      "install": {"type": "skills"},
+      "try": "In Claude Code: \"use the socratic-tutor skill to teach me options pricing\""
+    },
+    {
+      "n": 3, "id": "tradingagents", "cat": "agents", "owner": "Tauric Research", "repo": "TauricResearch/TradingAgents",
+      "desc": "AI analysts and researchers argue over every trade idea, and you sign in with your ChatGPT plan",
+      "install": {"type": "npm", "pkg": "@tauric/tradingagents", "bin": "tradingagents"},
+      "try": "tradingagents login chatgpt   then   tradingagents"
+    },
+    {
+      "n": 4, "id": "vibe-trading", "cat": "agents", "owner": "HKUDS", "repo": "HKUDS/Vibe-Trading",
+      "desc": "Data, backtests and an AI investment committee in one command, runs through your Codex login",
+      "install": {"type": "tool", "pkg": "vibe-trading-ai", "python": "3.12", "bin": "vibe-trading"},
+      "try": "vibe-trading init   then   vibe-trading"
+    },
+    {
+      "n": 5, "id": "ai-hedge-fund", "cat": "agents", "owner": "AI Hedge Fund", "repo": "virattt/ai-hedge-fund",
+      "desc": "A team of AI analysts decides what a fund would trade, on OpenAI models",
+      "install": {"type": "tool", "pkg": "aihf", "python": "3.12", "bin": "aihf"},
+      "try": "aihf   (opens the app)  ·  aihf backtest --help"
+    },
+    {
+      "n": 6, "id": "rd-agent", "cat": "brain", "owner": "Microsoft", "repo": "microsoft/RD-Agent",
+      "desc": "Microsoft's agent that invents and tests new trading signals on its own",
+      "install": {"type": "tool", "pkg": "rdagent", "python": "3.11", "bin": "rdagent", "os": ["linux"]},
+      "needs": ["docker"],
+      "why_os": "RD-Agent only supports Linux. On Windows, run this installer inside WSL.",
+      "try": "rdagent health_check   then   rdagent fin_factor"
+    },
+    {
+      "n": 7, "id": "kraken-cli", "cat": "research", "owner": "Kraken", "repo": "krakenfx/kraken-cli",
+      "desc": "Kraken's official CLI with built-in MCP: Codex trades crypto, xStocks, forex and futures",
+      "install": {"type": "script", "url": "https://github.com/krakenfx/kraken-cli/releases/latest/download/kraken-cli-installer.sh", "bin": "kraken", "os": ["linux", "darwin"]},
+      "why_os": "kraken-cli ships macOS and Linux builds. On Windows, run this installer inside WSL.",
+      "try": "kraken ticker BTCUSD   ·   paper trading: kraken paper buy BTCUSD 0.01"
+    },
+    {
+      "n": 8, "id": "alpaca-mcp", "cat": "research", "owner": "Alpaca", "repo": "alpacahq/alpaca-mcp-server",
+      "desc": "Alpaca's official MCP server: your agent trades stocks, ETFs, options and crypto",
+      "install": {"type": "tool", "pkg": "alpaca-mcp-server", "python": "3.12", "bin": "alpaca-mcp-server"},
+      "try": "quant-stack mcp   (adds it to Claude with your paper-trading keys)"
+    },
+    {
+      "n": 9, "id": "agentkit", "cat": "more", "owner": "Coinbase", "repo": "coinbase/agentkit",
+      "desc": "Coinbase's kit that gives an OpenAI Agents SDK agent its own crypto wallet",
+      "install": {"type": "venv", "env": "agentkit", "python": "3.12", "pkgs": ["coinbase-agentkit", "coinbase-agentkit-openai-agents-sdk", "solana<0.40"]},
+      "note": "solana is pinned below 0.40 because 0.40 removed the solana.rpc.api module that agentkit 0.7.4 imports",
+      "check": "import coinbase_agentkit, coinbase_agentkit_openai_agents_sdk",
+      "try": "quant-stack run agentkit -- python your_agent.py"
+    },
+    {
+      "n": 10, "id": "lumibot", "cat": "backtests", "owner": "Lumiwealth", "repo": "Lumiwealth/lumibot",
+      "desc": "AI agents inside your strategy that actually place the trade: backtest, paper, live",
+      "install": {"type": "venv", "env": "lumibot", "python": "3.12", "pkgs": ["lumibot"]},
+      "check": "import lumibot",
+      "try": "quant-stack run lumibot -- python -m lumibot.example_strategies.stock_buy_and_hold"
+    },
+    {
+      "n": 11, "id": "openbb", "cat": "research", "owner": "OpenBB", "repo": "OpenBB-finance/OpenBB",
+      "desc": "Open data platform for analysts, quants and AI agents, with its own MCP server",
+      "install": {"type": "venv", "env": "openbb", "python": "3.12", "pkgs": ["openbb", "openbb-mcp-server"]},
+      "check": "import openbb",
+      "try": "quant-stack run openbb -- python -c \"from openbb import obb; print(obb.equity.price.historical('AAPL').to_df().tail())\""
+    },
+    {
+      "n": 12, "id": "yfinance", "cat": "research", "owner": "yfinance", "repo": "ranaroussi/yfinance",
+      "desc": "Free Yahoo Finance prices and financials in one line of Python",
+      "install": {"type": "venv", "env": "lab", "python": "3.12", "pkgs": ["yfinance"]},
+      "check": "import yfinance",
+      "try": "quant-stack run lab -- python -c \"import yfinance as yf; print(yf.download('SPY', period='5d'))\""
+    },
+    {
+      "n": 13, "id": "ccxt", "cat": "research", "owner": "CCXT", "repo": "ccxt/ccxt",
+      "desc": "One API for 100+ crypto exchanges and prediction markets",
+      "install": {"type": "venv", "env": "lab", "python": "3.12", "pkgs": ["ccxt"]},
+      "check": "import ccxt",
+      "source": false,
+      "try": "quant-stack run lab -- python -c \"import ccxt; print(ccxt.binance().fetch_ticker('BTC/USDT')['last'])\""
+    },
+    {
+      "n": 14, "id": "kronos", "cat": "brain", "owner": "Kronos", "repo": "shiyu-coder/Kronos",
+      "desc": "Open model that forecasts the next candles, trained on 45+ exchanges",
+      "install": {"type": "venv", "env": "kronos", "python": "3.12", "req": "requirements.txt"},
+      "heavy": "PyTorch: about 1 GB on Windows and macOS, about 5 GB on Linux",
+      "check": "import torch, einops",
+      "try": "in src/brain/Kronos: quant-stack run kronos -- python examples/prediction_example.py"
+    },
+    {
+      "n": 15, "id": "qlib", "cat": "brain", "owner": "Microsoft", "repo": "microsoft/qlib",
+      "desc": "Microsoft's AI quant platform: data, models and backtests in one place",
+      "install": {"type": "venv", "env": "qlib", "python": "3.12", "pkgs": ["pyqlib"]},
+      "check": "import qlib",
+      "try": "quant-stack run qlib -- python -m qlib.cli.data qlib_data --target_dir ~/.qlib/qlib_data/cn_data --region cn"
+    },
+    {
+      "n": 16, "id": "vectorbt", "cat": "backtests", "owner": "vectorbt", "repo": "polakowo/vectorbt",
+      "desc": "Test thousands of trading ideas at once",
+      "install": {"type": "venv", "env": "lab", "python": "3.12", "pkgs": ["vectorbt"]},
+      "check": "import vectorbt",
+      "try": "quant-stack run lab -- python   (then: import vectorbt as vbt)"
+    },
+    {
+      "n": 17, "id": "nautilus", "cat": "backtests", "owner": "Nautech Systems", "repo": "nautechsystems/nautilus_trader",
+      "desc": "Production-grade engine: the same code runs in backtest and live",
+      "install": {"type": "venv", "env": "nautilus", "python": "3.12", "pkgs": ["nautilus_trader"]},
+      "check": "import nautilus_trader",
+      "try": "in src/backtests/nautilus_trader: quant-stack run nautilus -- python examples/backtest/crypto_ema_cross_ethusdt_trade_ticks.py"
+    },
+    {
+      "n": 18, "id": "lean", "cat": "backtests", "owner": "QuantConnect", "repo": "QuantConnect/Lean",
+      "desc": "QuantConnect's open-source engine: backtest, then trade live",
+      "install": {"type": "tool", "pkg": "lean", "python": "3.12", "bin": "lean"},
+      "needs": ["docker"],
+      "source": false,
+      "try": "lean init   then   lean backtest \"My Project\"   (needs Docker running)"
+    },
+    {
+      "n": 19, "id": "freqtrade", "cat": "more", "owner": "freqtrade", "repo": "freqtrade/freqtrade",
+      "desc": "Free crypto trading bot with built-in ML strategy optimization",
+      "install": {"type": "tool", "pkg": "freqtrade", "python": "3.12", "bin": "freqtrade"},
+      "try": "freqtrade create-userdir --userdir ft   then   freqtrade new-config --config ft/config.json"
+    },
+    {
+      "n": 20, "id": "hummingbot", "cat": "more", "owner": "Hummingbot", "repo": "hummingbot/hummingbot",
+      "desc": "Open-source market-making and arbitrage bots for crypto",
+      "install": {"type": "make", "target": "install", "bin": "hbot", "os": ["linux", "darwin"]},
+      "needs": ["conda", "make"],
+      "why_os": "hummingbot builds with conda and make. On Windows, run this installer inside WSL, or use its Docker setup.",
+      "try": "conda activate hummingbot   then   hbot --help"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+log/
+selector.log
+__pycache__/
+.ruff_cache/
