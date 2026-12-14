@@ -10,6 +10,7 @@ Usage (the install.ps1 / install.sh wrappers call this for you):
   quant-stack doctor                  check git, uv, node, docker, conda
   quant-stack update [targets]        pull sources and upgrade packages
   quant-stack run <env> -- <cmd>      run a command inside one of the Python envs (lab, openbb, ...)
+  quant-stack claude                  use your Claude Code login as the agents' brain (installs Claude Code if needed)
   quant-stack mcp                     connect Alpaca, Kraken and OpenBB to Claude as MCP servers
   quant-stack remove <targets>        uninstall
 
@@ -282,7 +283,12 @@ def cmd_install(targets, source=True, update=False, yes=False):
         tb = str(tool_bin_dir())
         if any(i["install"]["type"] == "tool" for i, _, _ in good) and tb not in os.environ.get("PATH", ""):
             say(yellow(f"\nOpen a new terminal so the new commands are on your PATH (or run: uv tool update-shell)."))
-        say(dim("\nConnect the trading MCP servers to Claude with:  quant-stack mcp"))
+        if not update and not load_state().get("claude") and sys.stdin.isatty() and not yes:
+            say("")
+            if ask("Use your Claude Code login as the brain for the agents (no API key needed)?", default=True):
+                cmd_claude()
+        else:
+            say(dim("\nUse your Claude Code login as the agents' brain with:  quant-stack claude"))
     return 1 if bad else 0
 
 def cmd_list():
@@ -300,6 +306,7 @@ def cmd_doctor():
     rows = [("git", "clone source code", "https://git-scm.com/downloads", True),
             ("uv", "Python envs and tools", "https://docs.astral.sh/uv/getting-started/installation/", True),
             ("node", "TradingAgents (3), Node 18+", "https://nodejs.org", False),
+            ("claude", "Claude Code: the agents' brain (quant-stack claude)", "https://claude.com/claude-code", False),
             ("docker", "Lean backtests (18), RD-Agent (6)", "https://www.docker.com/products/docker-desktop/", False),
             ("conda", "hummingbot (20)", "https://docs.conda.io/en/latest/miniconda.html", False)]
     say(bold(f"\nquant-stack doctor  ·  {platform.system()} {platform.machine()}  ·  home {HOME}"))
@@ -344,32 +351,127 @@ def mcp_servers():
     if o.exists(): servers["openbb"] = {"command": str(o), "args": ["--transport", "stdio"]}
     return servers
 
-def cmd_mcp(add=False):
+def ask(question, default=True, yes=False):
+    """Yes/no question. --yes or no terminal means the default."""
+    if yes or DRY or not sys.stdin.isatty(): return default
+    hint = "[Y/n]" if default else "[y/N]"
+    ans = input(f"  {question} {hint} ").strip().lower()
+    return default if not ans else ans in ("y", "yes")
+
+def claude_logged_in(cl):
+    out = capture([cl, "auth", "status", "--json"])
+    try: return bool(json.loads(out).get("loggedIn"))
+    except Exception: return False
+
+def alpaca_keys(servers, yes=False):
+    """Fill in Alpaca paper keys from the environment or a prompt; drop Alpaca when there are none."""
+    if "alpaca" not in servers: return
+    env = servers["alpaca"]["env"]
+    if not env["ALPACA_API_KEY"].startswith("your_"): return
+    if not yes and not DRY and sys.stdin.isatty():
+        import getpass
+        say(dim("  Alpaca paper-trading keys: free at https://app.alpaca.markets (Paper account > API keys)."))
+        k = input("  Alpaca API key (Enter to skip Alpaca for now): ").strip()
+        if k:
+            sec = getpass.getpass("  Alpaca secret key (hidden): ").strip()
+            if sec:
+                env["ALPACA_API_KEY"], env["ALPACA_SECRET_KEY"] = k, sec
+                return
+    say(yellow("  Skipping Alpaca: no keys yet. Add them later with: quant-stack mcp --add"))
+    servers.pop("alpaca")
+
+def add_to_claude_code(cl, servers):
+    for name, s in servers.items():
+        subprocess.run([cl, "mcp", "remove", "--scope", "user", name], capture_output=True)
+        cmd = [cl, "mcp", "add", "--scope", "user", name]
+        for kk, vv in s.get("env", {}).items(): cmd += ["-e", f"{kk}={vv}"]
+        cmd += ["--", s["command"]] + s["args"]
+        shown = [x if not re.match(r"ALPACA_(API|SECRET)_KEY=", str(x)) else str(x).split("=")[0] + "=****" for x in cmd]
+        say(dim("    $ " + " ".join(map(str, shown))))
+        if not DRY:
+            r = subprocess.run([str(a) for a in cmd], capture_output=True, text=True)
+            say(green(f"    added {name}") if r.returncode == 0 else red(f"    could not add {name}: {(r.stderr or r.stdout).strip()[:200]}"))
+
+def cmd_mcp(add=False, yes=False):
     servers = mcp_servers()
     if not servers:
         say(yellow("No MCP servers installed yet. Install alpaca-mcp (8), kraken-cli (7) or openbb (11) first."))
         return 1
+    claude = which("claude")
+    if add and claude: alpaca_keys(servers, yes)
     cfg = {"mcpServers": servers}
     out = HOME / "mcp.json"
     if not DRY:
         HOME.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
-    say(bold(f"\nMCP servers ready: {', '.join(servers)}"))
+    say(bold(f"\nMCP servers ready: {', '.join(servers) or 'none'}"))
     say(f"  Config written to {out}")
     say(dim("  Paste its \"mcpServers\" entries into Claude Desktop: Settings > Developer > Edit Config."))
     if "alpaca" in servers and servers["alpaca"]["env"]["ALPACA_API_KEY"].startswith("your_"):
         say(yellow("  Alpaca: put your paper-trading keys from https://app.alpaca.markets into the env block,"))
-        say(yellow("  or set ALPACA_API_KEY and ALPACA_SECRET_KEY and run 'quant-stack mcp' again."))
-    claude = which("claude")
-    if claude:
-        say(bold("\nClaude Code" + (" (adding now):" if add else " commands:")))
-        for name, s in servers.items():
-            cmd = [claude, "mcp", "add", "--scope", "user", name]
-            for kk, vv in s.get("env", {}).items(): cmd += ["-e", f"{kk}={vv}"]
-            cmd += ["--", s["command"]] + s["args"]
-            if add: run(cmd, check=False)
-            else: say(dim("  " + " ".join(f'"{x}"' if " " in x else x for x in map(str, cmd))))
-        if not add: say(dim("  Or run: quant-stack mcp --add"))
+        say(yellow("  or run 'quant-stack mcp --add' to type them in."))
+    if claude and add:
+        say(bold("\nAdding to Claude Code:"))
+        add_to_claude_code(claude, servers)
+    elif claude:
+        say(dim("\n  Add them to Claude Code with: quant-stack mcp --add"))
+    else:
+        say(dim("\n  Claude Code isn't installed. Set it up with: quant-stack claude"))
+    return 0
+
+def setup_vibe_trading(yes=False):
+    path = Path.home() / ".vibe-trading" / ".env"
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    cur = next((l.split("=", 1)[1].strip() for l in lines if l.strip().startswith("LANGCHAIN_PROVIDER=")), None)
+    if cur == "claude-cli":
+        say(green("  ok") + f"  Vibe-Trading already uses Claude Code ({path})"); return True
+    if cur and not ask(f"Vibe-Trading uses '{cur}' now. Switch it to your Claude Code login?", default=True, yes=yes):
+        say(dim("  Vibe-Trading left as it is.")); return False
+    lines = [l for l in lines if not l.strip().startswith("LANGCHAIN_PROVIDER=")] + ["LANGCHAIN_PROVIDER=claude-cli"]
+    say(dim(f"    write LANGCHAIN_PROVIDER=claude-cli to {path}"))
+    if not DRY:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    say(green("  ok") + "  Vibe-Trading will think with Claude Code: no API key needed")
+    return True
+
+def cmd_claude(yes=False):
+    """Use the person's Claude Code login as the brain: install Claude Code, sign in, wire up agents and MCP."""
+    say(bold("\nClaude Code setup") + dim("  ·  your Claude login becomes the brain for the agents, no API key"))
+    cl = which("claude")
+    if not cl:
+        if not ask("Claude Code isn't installed. Install it with Anthropic's official installer?", default=True, yes=yes):
+            say(dim("  Skipped. Run 'quant-stack claude' any time.")); return 0
+        if WIN: run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", "irm https://claude.ai/install.ps1 | iex"], check=False)
+        else: run(["bash", "-c", "curl -fsSL https://claude.ai/install.sh | bash"], check=False)
+        cl = which("claude")
+        if not cl and not DRY:
+            say(yellow("  Claude Code installed, but this window can't see it yet. Open a new terminal and run: quant-stack claude"))
+            return 1
+    if cl: say(green("  ok") + f"  Claude Code {capture([cl, '--version']).split(' ')[0]}")
+    if cl and not DRY and not claude_logged_in(cl):
+        if sys.stdin.isatty():
+            say("  Sign in with your Claude account (a browser window opens)...")
+            subprocess.run([cl, "auth", "login"])
+        if not claude_logged_in(cl):
+            say(yellow("  Not signed in yet. Run 'claude auth login', then 'quant-stack claude' again."))
+    elif cl and not DRY:
+        say(green("  ok") + "  signed in")
+    if status(next(i for i in ITEMS if i["id"] == "vibe-trading")) or DRY:
+        setup_vibe_trading(yes)
+    else:
+        say(dim("  Vibe-Trading isn't installed, so there was nothing to point at Claude Code (install it with: quant-stack install 4)"))
+    servers = mcp_servers()
+    if servers and cl:
+        say(bold("\n  Trading tools for Claude Code (MCP):"))
+        alpaca_keys(servers, yes)
+        add_to_claude_code(cl, servers)
+    st = load_state(); st["claude"] = {"ok": True, "at": time.strftime("%Y-%m-%d %H:%M")}; save_state(st)
+    say(bold("\nReady. Try:"))
+    say("  vibe-trading                      " + dim("AI investment committee, thinking with Claude"))
+    say("  claude                            " + dim('then ask: "use openbb to compare NVDA and AMD fundamentals"'))
+    if "alpaca" in servers: say("  claude                            " + dim('then ask: "paper-buy 1 share of SPY on alpaca"'))
+    say(dim("  ai-hedge-fund (aihf) and the OpenAI Agents SDK still need an API key: they can't use a Claude subscription."))
     return 0
 
 def cmd_remove(targets, yes=False):
@@ -431,7 +533,7 @@ def main(argv=None):
     if "--" in argv:
         k = argv.index("--"); rest = argv[k + 1:]; argv = argv[:k]
     p = argparse.ArgumentParser(prog="quant-stack", description="Install 20 trading-agent, research, quant and backtest repos.")
-    p.add_argument("command", nargs="?", default="menu", choices=["menu", "install", "list", "doctor", "update", "run", "mcp", "remove"])
+    p.add_argument("command", nargs="?", default="menu", choices=["menu", "install", "list", "doctor", "update", "run", "mcp", "claude", "remove"])
     p.add_argument("targets", nargs="*")
     p.add_argument("--dry-run", action="store_true", help="print the commands without running them")
     p.add_argument("--no-source", action="store_true", help="do not clone source code where it is optional")
@@ -448,7 +550,8 @@ def main(argv=None):
         if a.command == "run":
             if not a.targets: raise Failed("usage: quant-stack run <env> -- <command>")
             return cmd_run(a.targets[0], a.targets[1:] + rest)
-        if a.command == "mcp": return cmd_mcp(add=a.add)
+        if a.command == "mcp": return cmd_mcp(add=a.add, yes=a.yes)
+        if a.command == "claude": return cmd_claude(yes=a.yes)
         if a.command == "remove": return cmd_remove(a.targets, yes=a.yes)
     except Failed as e:
         say(red(f"error: {e}")); return 1

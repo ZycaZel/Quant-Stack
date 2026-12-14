@@ -70,6 +70,7 @@ quant-stack doctor                  # check git, uv, node, docker, conda
 quant-stack update                  # pull sources, upgrade every installed package
 quant-stack run lab -- python       # Python with openai-agents, yfinance, ccxt and vectorbt
 quant-stack run openbb -- python my_research.py
+quant-stack claude                  # use your Claude Code login as the agents' brain
 quant-stack mcp                     # connect Alpaca, Kraken and OpenBB to Claude
 quant-stack remove 14               # uninstall
 ```
@@ -90,6 +91,23 @@ Everything except Kronos takes about 6 GB: about 4 GB of environments and 2 GB o
 ```
 
 Commands (`vibe-trading`, `aihf`, `rdagent`, `alpaca-mcp-server`, `lean`, `freqtrade`) are separate uv tools, each on its own pinned Python. The libraries are grouped into envs: putting all of them in one environment forces old versions (for example lumibot 1.5 instead of 4.x), so the heavy ones get their own.
+
+## Use Claude as the brain (no API key)
+
+If you have Claude Code (a Claude Pro or Max plan), the agents can think with it instead of an API key:
+
+```bash
+quant-stack claude
+```
+
+The installer also offers this at the end of an install. It does four things:
+
+1. **Installs Claude Code** with Anthropic's official installer, if it's missing.
+2. **Signs you in** with your Claude account, if you aren't already.
+3. **Switches Vibe-Trading to Claude:** it sets `LANGCHAIN_PROVIDER=claude-cli` in `~/.vibe-trading/.env`, so Vibe-Trading uses your local `claude` login.
+4. **Gives Claude Code the trading tools:** it adds OpenBB, Kraken and Alpaca as MCP servers, asking for your Alpaca paper keys, and you can press Enter to skip them.
+
+Then run `vibe-trading`, or open `claude` and ask it to research or paper-trade. ai-hedge-fund and the OpenAI Agents SDK can't use a Claude subscription; they need an API key.
 
 ## Hook it up to your AI agent
 
