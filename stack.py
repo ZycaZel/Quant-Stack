@@ -311,7 +311,7 @@ def cmd_doctor():
         else:
             bad += req
             say(f"  {(red if req else yellow)('miss')} {name:<7} {'needed' if req else 'optional'} for {why}: {url}")
-    if WIN: say(dim("\n  RD-Agent, kraken-cli and hummingbot need Linux or macOS. On Windows, run install.sh inside WSL for those three."))
+    if WIN: say(dim("\n  TradingAgents, RD-Agent, kraken-cli and hummingbot need Linux or macOS. On Windows, run install.sh inside WSL for those four."))
     return 1 if bad else 0
 
 def cmd_run(env, rest):

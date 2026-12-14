@@ -14,7 +14,7 @@ Each repo gets its own clean environment, so they never break each other. Each o
 |---|---|---|---|---|
 | 1 | Trading agents | [openai/openai-agents-python](https://github.com/openai/openai-agents-python) | OpenAI's own SDK: a team of Astra agents that hand work to each other | `lab` env |
 | 2 | Trading agents | [janestreet/agent_skills](https://github.com/janestreet/agent_skills) | Jane Street's own agent skills, the ones it uses day to day | Claude skills in `~/.claude/skills` |
-| 3 | Trading agents | [TauricResearch/TradingAgents](https://github.com/TauricResearch/TradingAgents) | AI analysts and researchers argue over every trade idea; sign in with ChatGPT | `tradingagents` command (npm) |
+| 3 | Trading agents | [TauricResearch/TradingAgents](https://github.com/TauricResearch/TradingAgents) | AI analysts and researchers argue over every trade idea; sign in with ChatGPT | `tradingagents` command (npm, macOS/Linux) |
 | 4 | Trading agents | [HKUDS/Vibe-Trading](https://github.com/HKUDS/Vibe-Trading) | Data, backtests and an AI investment committee in one command | `vibe-trading` command |
 | 5 | Trading agents | [virattt/ai-hedge-fund](https://github.com/virattt/ai-hedge-fund) | A team of AI analysts decides what a fund would trade | `aihf` command |
 | 6 | Quant brain | [microsoft/RD-Agent](https://github.com/microsoft/RD-Agent) | Microsoft's agent that invents and tests new trading signals on its own | `rdagent` command (Linux) |
@@ -49,7 +49,7 @@ curl -LsSf https://raw.githubusercontent.com/ZycaZel/quant-stack/main/install.sh
 
 Or download this repo (Code > Download ZIP), unzip it and double-click `install.cmd` on Windows, or run `sh install.sh`.
 
-The installer sets up [git](https://git-scm.com) and [uv](https://docs.astral.sh/uv/) if they are missing (uv brings its own Python, so you don't need one). On Windows it also offers to install Node.js for TradingAgents. Then it opens a menu:
+The installer sets up [git](https://git-scm.com) and [uv](https://docs.astral.sh/uv/) if they are missing (uv brings its own Python, so you don't need one). Then it opens a menu:
 
 ```
   Pick: all  ·  a category (agents research brain backtests more)  ·  numbers like 1 3 5 or 10-15
@@ -105,7 +105,7 @@ Paste the entries into Claude Desktop (Settings > Developer > Edit Config), or r
 
 | Repo | Needs |
 |---|---|
-| TradingAgents (3) | Node.js 18+ |
+| TradingAgents (3) | Node.js 18+ on macOS or Linux. On Windows, use WSL |
 | Lean (18) | Docker Desktop, for backtests |
 | RD-Agent (6) | Linux and Docker. On Windows, run `install.sh` inside WSL |
 | kraken-cli (7) | macOS or Linux. On Windows, use WSL |

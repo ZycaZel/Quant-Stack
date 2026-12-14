@@ -52,14 +52,6 @@ function Invoke-QuantStack {
     if (-not (Have uv)) { Write-Host '  uv did not install. See https://docs.astral.sh/uv/' -ForegroundColor Red; $global:LASTEXITCODE = 1; return }
   }
 
-  if (-not (Have node) -and (Have winget)) {
-    $ans = Read-Host '  Node.js is needed for TradingAgents (repo 3). Install Node.js LTS now? [Y/n]'
-    if ($ans -notmatch '^(n|no)$') {
-      winget install --id OpenJS.NodeJS.LTS -e --source winget --accept-package-agreements --accept-source-agreements
-      Refresh-Path
-    }
-  }
-
   # A 'quant-stack' command you can use from any new terminal.
   New-Item -ItemType Directory -Force -Path $LocalBin | Out-Null
   $Shim = Join-Path $LocalBin 'quant-stack.cmd'

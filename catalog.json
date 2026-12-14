@@ -23,7 +23,8 @@
     {
       "n": 3, "id": "tradingagents", "cat": "agents", "owner": "Tauric Research", "repo": "TauricResearch/TradingAgents",
       "desc": "AI analysts and researchers argue over every trade idea, and you sign in with your ChatGPT plan",
-      "install": {"type": "npm", "pkg": "@tauric/tradingagents", "bin": "tradingagents"},
+      "install": {"type": "npm", "pkg": "@tauric/tradingagents", "bin": "tradingagents", "os": ["linux", "darwin"]},
+      "why_os": "TradingAgents is published for macOS and Linux only. On Windows, run this installer inside WSL.",
       "try": "tradingagents login chatgpt   then   tradingagents"
     },
     {
